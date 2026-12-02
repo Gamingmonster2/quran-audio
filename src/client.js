@@ -1,26 +1,20 @@
-// بحث وتصفية القراء + مشغل صوتي واحد عائم
+// بحث وتصفية وترتيب القراء + مشغل صوتي مدمج + وضع ملء الشاشة
 
-const playerBar = document.querySelector('[data-player]')
-const playerAudio = document.querySelector('[data-player-audio]')
-const playerTitle = document.querySelector('[data-player-title]')
-const playerSub = document.querySelector('[data-player-sub]')
-const playerClose = document.querySelector('[data-player-close]')
+const $ = (selector) => document.querySelector(selector)
+const $$ = (selector) => [...document.querySelectorAll(selector)]
+
+const playerBar = $('[data-player]')
+const playerAudio = $('[data-player-audio]')
+const playerTitle = $('[data-player-title]')
+const playerSub = $('[data-player-sub]')
+const immersive = $('[data-immersive]')
+const immersiveAudio = $('[data-immersive-audio]')
+const immersiveTitle = $('[data-immersive-title]')
+const immersiveSub = $('[data-immersive-sub]')
+const immersiveToggle = $('[data-immersive-toggle]')
+const waveform = $('[data-waveform]')
 
 let currentRow = null
-
-function showPlayer() {
-  if (playerBar) playerBar.hidden = false
-}
-
-function hidePlayer() {
-  if (!playerBar) return
-  playerBar.hidden = true
-  playerAudio.pause()
-  playerAudio.removeAttribute('src')
-  setActiveRow(null)
-}
-
-if (playerClose) playerClose.addEventListener('click', hidePlayer)
 
 function setActiveRow(row) {
   if (currentRow && currentRow !== row) currentRow.classList.remove('is-playing')
@@ -28,59 +22,201 @@ function setActiveRow(row) {
   if (row) row.classList.add('is-playing')
 }
 
-function playRow(row) {
-  const src = row?.dataset.src
-  if (!src || !playerAudio) return
-  if (currentRow === row && !playerAudio.paused) {
-    playerAudio.pause()
-    return
-  }
-  playerAudio.src = src
-  playerAudio.play().catch(() => {})
-  if (playerTitle) playerTitle.textContent = row.dataset.title || 'تلاوة'
-  if (playerSub) playerSub.textContent = row.dataset.sub || ''
-  setActiveRow(row)
-  showPlayer()
+function activeAudio() {
+  return immersive && !immersive.hidden && immersiveAudio.getAttribute('src') ? immersiveAudio : playerAudio
 }
 
+function currentSrc() {
+  return (activeAudio()?.getAttribute('src')) || ''
+}
+
+function rowsWithSrc() {
+  return $$('.surah-row').filter((row) => row.dataset.src)
+}
+
+function stepRow(direction) {
+  const rows = rowsWithSrc()
+  const index = rows.findIndex((row) => row.dataset.src === currentSrc())
+  const next = rows[index + direction]
+  return next || null
+}
+
+function updateToggle() {
+  if (!immersiveToggle) return
+  immersiveToggle.textContent = activeAudio()?.paused ? '▶' : '⏸'
+  if (waveform) waveform.classList.toggle('paused', Boolean(activeAudio()?.paused))
+}
+
+function setTrack(row, src) {
+  if (!playerAudio || !immersiveAudio) return
+  const target = immersive && !immersive.hidden ? immersiveAudio : playerAudio
+  const other = target === playerAudio ? immersiveAudio : playerAudio
+  other.pause()
+  other.removeAttribute('src')
+  target.src = src
+  target.play().catch(() => {})
+  setActiveRow(row)
+
+  const title = row?.dataset.title || 'تلاوة'
+  const sub = row?.dataset.sub || ''
+  if (playerTitle) playerTitle.textContent = title
+  if (playerSub) playerSub.textContent = sub
+  if (immersiveTitle) immersiveTitle.textContent = title
+  if (immersiveSub) immersiveSub.textContent = sub
+  if (playerBar) playerBar.hidden = false
+  updateToggle()
+}
+
+function playRow(row) {
+  const src = row?.dataset.src
+  if (!src) return
+  const isCurrent = currentSrc() === src
+  const playing = !activeAudio()?.paused
+  if (isCurrent && playing) {
+    activeAudio().pause()
+    return
+  }
+  setTrack(row, src)
+}
+
+// ---------- المشغل المدمج ----------
 document.addEventListener('click', (event) => {
   const button = event.target.closest('.surah-play')
   if (button) {
     playRow(button.closest('.surah-row'))
-    return
   }
 })
 
-// الانتقال التلقائي للسورة التالية عند انتهاء الحالية
-if (playerAudio) {
-  playerAudio.addEventListener('ended', () => {
-    const rows = [...document.querySelectorAll('.surah-row')]
-    const index = rows.findIndex((row) => row.dataset.src === playerAudio.getAttribute('src'))
-    const next = rows[index + 1]
-    if (next && next.dataset.src) {
-      playRow(next)
-    } else {
-      setActiveRow(null)
-    }
+$('[data-player-close]')?.addEventListener('click', () => {
+  if (playerBar) playerBar.hidden = true
+  playerAudio?.pause()
+  playerAudio?.removeAttribute('src')
+  immersiveAudio?.pause()
+  immersiveAudio?.removeAttribute('src')
+  setActiveRow(null)
+  updateToggle()
+})
+
+// ---------- وضع ملء الشاشة ----------
+function openImmersive() {
+  const src = playerAudio?.getAttribute('src')
+  if (!src || !immersive) return
+  const time = playerAudio.currentTime
+  const wasPlaying = !playerAudio.paused
+  playerAudio.pause()
+  immersiveAudio.src = src
+  immersiveAudio.currentTime = time
+  if (wasPlaying) immersiveAudio.play().catch(() => {})
+  immersive.hidden = false
+  document.body.classList.add('no-scroll')
+  updateToggle()
+}
+
+function closeImmersive() {
+  if (!immersive) return
+  const src = immersiveAudio.getAttribute('src')
+  const time = immersiveAudio.currentTime
+  const wasPlaying = !immersiveAudio.paused
+  immersiveAudio.pause()
+  immersiveAudio.removeAttribute('src')
+  if (src && playerAudio) {
+    playerAudio.src = src
+    playerAudio.currentTime = time
+    if (wasPlaying) playerAudio.play().catch(() => {})
+  }
+  immersive.hidden = true
+  document.body.classList.remove('no-scroll')
+  updateToggle()
+}
+
+$('[data-player-expand]')?.addEventListener('click', openImmersive)
+$('[data-immersive-close]')?.addEventListener('click', closeImmersive)
+$('[data-immersive-toggle]')?.addEventListener('click', () => {
+  const audio = activeAudio()
+  if (!audio) return
+  if (audio.paused) audio.play().catch(() => {})
+  else audio.pause()
+})
+$('[data-immersive-prev]')?.addEventListener('click', () => {
+  const row = stepRow(-1)
+  if (row) setTrack(row, row.dataset.src)
+})
+$('[data-immersive-next]')?.addEventListener('click', () => {
+  const row = stepRow(1)
+  if (row) setTrack(row, row.dataset.src)
+})
+
+for (const audio of [playerAudio, immersiveAudio]) {
+  if (!audio) continue
+  audio.addEventListener('play', updateToggle)
+  audio.addEventListener('pause', updateToggle)
+  audio.addEventListener('ended', () => {
+    const next = stepRow(1)
+    if (next) setTrack(next, next.dataset.src)
+    else setActiveRow(null)
   })
 }
 
-// ---------- بحث وتصفية البطاقات ----------
-const searchInput = document.querySelector('[data-search-input]')
-const searchTarget = document.querySelector('[data-search-target]') || document.querySelector('#items')
-const searchCount = document.querySelector('[data-search-count]')
-const emptyState = document.querySelector('[data-empty]')
+document.addEventListener('keydown', (event) => {
+  if (!immersive || immersive.hidden) return
+  if (event.key === 'Escape') closeImmersive()
+  if (event.key === ' ' || event.key === 'k') {
+    event.preventDefault()
+    const audio = activeAudio()
+    if (audio?.paused) audio?.play().catch(() => {})
+    else audio?.pause()
+  }
+  if (event.key === 'ArrowRight') {
+    const row = stepRow(1)
+    if (row) setTrack(row, row.dataset.src)
+  }
+  if (event.key === 'ArrowLeft') {
+    const row = stepRow(-1)
+    if (row) setTrack(row, row.dataset.src)
+  }
+})
+
+// ---------- بحث وتصفية وترتيب البطاقات ----------
+const searchInput = $('[data-search-input]')
+const searchTarget = (() => {
+  const selector = searchInput?.dataset.searchTarget
+  if (selector) {
+    const element = $(selector)
+    if (element) return element
+  }
+  return $('#items')
+})()
+const searchCount = $('[data-search-count]')
+const emptyState = $('[data-empty]')
+const sortSelect = $('[data-sort]')
 
 let activeLetter = ''
+let activeRiwaya = new URLSearchParams(window.location.search).get('riwaya') || ''
+
+function sortedCards(cards) {
+  const mode = sortSelect?.value || 'az'
+  const sorted = [...cards]
+  if (mode === 'az') {
+    sorted.sort((a, b) => (a.dataset.search || '').localeCompare(b.dataset.search || '', 'ar'))
+  } else if (mode === 'moshaf-desc') {
+    sorted.sort((a, b) => (Number(b.dataset.moshafs) || 0) - (Number(a.dataset.moshafs) || 0))
+  }
+  return sorted
+}
 
 function applyFilters() {
+  if (!searchTarget) return
   const query = (searchInput?.value || '').trim().toLowerCase()
-  const cards = [...searchTarget.querySelectorAll('[data-search]')]
+  const cards = sortedCards($$('[data-search]', searchTarget))
+
+  for (const card of cards) searchTarget.appendChild(card)
+
   let visible = 0
   for (const card of cards) {
     const matchesQuery = !query || (card.dataset.search || '').toLowerCase().includes(query)
     const matchesLetter = !activeLetter || card.dataset.letter === activeLetter
-    const show = matchesQuery && matchesLetter
+    const matchesRiwaya = !activeRiwaya || (card.dataset.riwayas || '').split(',').includes(activeRiwaya)
+    const show = matchesQuery && matchesLetter && matchesRiwaya
     card.hidden = !show
     if (show) visible++
   }
@@ -89,29 +225,15 @@ function applyFilters() {
 }
 
 if (searchInput) searchInput.addEventListener('input', applyFilters)
+if (sortSelect) sortSelect.addEventListener('change', applyFilters)
 
-// تصفية بالحرف
-const letterButtons = document.querySelectorAll('[data-letter-filter]')
+const letterButtons = $$('[data-letter-filter]')
 for (const button of letterButtons) {
   button.addEventListener('click', () => {
     activeLetter = button.dataset.letterFilter
     for (const other of letterButtons) other.classList.toggle('is-active', other === button)
     applyFilters()
   })
-}
-
-// تصفية بالرواية من رابط /?riwaya=
-const params = new URLSearchParams(window.location.search)
-const riwayaId = params.get('riwaya')
-if (riwayaId) {
-  const cards = [...(searchTarget?.querySelectorAll('[data-search]') || [])]
-  for (const card of cards) {
-    const ids = (card.dataset.riwayas || '').split(',').filter(Boolean)
-    if (!ids.includes(riwayaId)) card.hidden = true
-  }
-  if (searchCount && searchTarget) {
-    searchCount.textContent = String([...searchTarget.querySelectorAll('[data-search]')].filter((card) => !card.hidden).length)
-  }
 }
 
 applyFilters()

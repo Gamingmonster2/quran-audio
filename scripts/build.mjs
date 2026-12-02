@@ -1,4 +1,5 @@
 import { cp, mkdir, readFile, rm, writeFile } from 'node:fs/promises'
+import { existsSync } from 'node:fs'
 import { resolve } from 'node:path'
 
 const ROOT = resolve(import.meta.dirname, '..')
@@ -13,6 +14,9 @@ const catalog = JSON.parse(await readFile(resolve(ROOT, 'catalog', 'index.json')
 const reciters = catalog.reciters || []
 const suwar = catalog.suwar || []
 const riwayat = catalog.riwayat || []
+
+const photosPath = resolve(ROOT, 'catalog', 'photos.json')
+const photos = existsSync(photosPath) ? JSON.parse(await readFile(photosPath, 'utf8')) : {}
 
 const PALETTES = [
   ['#0f4c3a', '#b8892b'],
@@ -52,18 +56,26 @@ function coverStyle(reciter) {
   return `--cover-a:${a};--cover-b:${b}`
 }
 
+function photoFor(reciter) {
+  const entry = photos[reciter.slug]
+  if (!entry || !entry.file) return null
+  const file = resolve(ROOT, 'catalog', 'photos', entry.file)
+  return existsSync(file) ? entry : null
+}
+
 function mediaHtml(reciter, large = false) {
+  const photo = photoFor(reciter)
   const className = large ? 'media media--large' : 'media'
+  const src = photo ? `/photos/${photo.file}` : '/avatar.svg'
   return `<span class="${className}" style="${coverStyle(reciter)}">
-    <span class="media__letter">${escapeHtml(reciter.letter || 'ق')}</span>
-    <span class="media__title">${escapeHtml(reciter.name)}</span>
+    <img class="media__avatar${large ? ' media__avatar--large' : ''}" src="${src}" alt="صورة ${escapeHtml(reciter.name)}" loading="lazy" decoding="async">
   </span>`
 }
 
 function reciterCard(reciter) {
   const moshafs = reciter.moshafs.length
   const riwayas = [...new Set(reciter.moshafs.map((m) => m.rewaya))].join('، ')
-  return `<a class="card" href="/reciters/${reciter.slug}/" data-search="${escapeHtml(reciter.name)}" data-letter="${escapeHtml(reciter.letter)}" data-riwayas="${[...new Set(reciter.moshafs.map((m) => m.rewayaId))].join(',')}">
+  return `<a class="card" href="/reciters/${reciter.slug}/" data-search="${escapeHtml(reciter.name)}" data-letter="${escapeHtml(reciter.letter)}" data-moshafs="${moshafs}" data-riwayas="${[...new Set(reciter.moshafs.map((m) => m.rewayaId))].join(',')}">
     ${mediaHtml(reciter)}
     <span class="card__body">
       <strong>${escapeHtml(reciter.name)}</strong>
@@ -133,7 +145,23 @@ function layout({ title, description, path, content, schema = '', active = '' })
       <small data-player-sub></small>
     </div>
     <audio controls preload="none" data-player-audio></audio>
+    <button class="player__btn" type="button" data-player-expand title="وضع ملء الشاشة" aria-label="وضع ملء الشاشة">⛶</button>
     <button class="player__close" type="button" data-player-close title="إغلاق المشغل" aria-label="إغلاق المشغل">×</button>
+  </div>
+  <div class="immersive" data-immersive hidden>
+    <div class="immersive__aurora" aria-hidden="true"><span></span><span></span><span></span></div>
+    <button class="immersive__close" type="button" data-immersive-close aria-label="خروج من ملء الشاشة">✕</button>
+    <div class="immersive__inner">
+      <div class="immersive__badge" aria-hidden="true">ت</div>
+      <div class="immersive__meta"><b data-immersive-title>تلاوة</b><small data-immersive-sub></small></div>
+      <div class="waveform" data-waveform aria-hidden="true">${Array.from({ length: 48 }, (_, i) => `<i style="--h:${(0.22 + Math.abs(Math.sin(i * 1.7)) * 0.78).toFixed(2)};--d:${((i % 12) * 0.08).toFixed(2)}s"></i>`).join('')}</div>
+      <div class="immersive__controls">
+        <button type="button" data-immersive-prev title="السورة السابقة">⏮</button>
+        <button class="immersive__play" type="button" data-immersive-toggle title="تشغيل / إيقاف">⏸</button>
+        <button type="button" data-immersive-next title="السورة التالية">⏭</button>
+      </div>
+      <audio controls preload="none" data-immersive-audio></audio>
+    </div>
   </div>
   <script src="/client.js" defer></script>
 </body>
@@ -165,7 +193,15 @@ function homePage() {
     <section class="list-tools">
       <label class="search-box">
         <span class="sr-only">ابحث عن قارئ</span>
-        <input type="search" placeholder="ابحث عن قارئ بالاسم…" data-search-input data-search-target="#items" aria-label="ابحث عن قارئ">
+        <input type="search" placeholder="ابحث عن قارئ بالاسم…" data-search-input data-search-target="#items" aria-label="ابحث عن قارئ" list="reciter-names" autocomplete="off">
+        <datalist id="reciter-names">${reciters.map((r) => `<option value="${escapeHtml(r.name)}"></option>`).join('')}</datalist>
+      </label>
+      <label class="sort-box">
+        <span class="sr-only">ترتيب القراء</span>
+        <select data-sort aria-label="ترتيب القراء">
+          <option value="az">أبجدي</option>
+          <option value="moshaf-desc">الأكثر مصاحفاً</option>
+        </select>
       </label>
       <span class="count" data-search-count>${arabicDigits(reciters.length)}</span>
       <span class="count-label">قارئ</span>
@@ -204,8 +240,8 @@ function reciterPage(reciter) {
     const rows = moshaf.surahs.map((number) => {
       const surah = suwar.find((s) => s.id === number)
       const url = surahFileUrl(moshaf, number)
-      return `<li class="surah-row">
-        <button class="surah-play" type="button" data-src="${escapeHtml(url)}" data-title="سورة ${escapeHtml(surah?.name || '')}" data-sub="${escapeHtml(reciter.name)} · ${escapeHtml(moshaf.name)}" title="تشغيل سورة ${escapeHtml(surah?.name || '')}">▶</button>
+      return `<li class="surah-row" data-src="${escapeHtml(url)}" data-title="سورة ${escapeHtml(surah?.name || '')}" data-sub="${escapeHtml(reciter.name)} · ${escapeHtml(moshaf.name)}">
+        <button class="surah-play" type="button" title="تشغيل سورة ${escapeHtml(surah?.name || '')}">▶</button>
         <span class="surah-name"><b>${arabicDigits(number)}</b> · ${escapeHtml(surah?.name || '')}</span>
         <a class="surah-dl" href="${escapeHtml(url)}" target="_blank" rel="nofollow noopener" title="تحميل أو فتح في تبويب">⬇</a>
       </li>`
@@ -338,7 +374,11 @@ for (const page of pages) {
 // ملفات ثابتة
 await cp(resolve(SRC, 'styles.css'), resolve(DIST, 'styles.css'))
 await cp(resolve(SRC, 'client.js'), resolve(DIST, 'client.js'))
+await cp(resolve(SRC, 'avatar.svg'), resolve(DIST, 'avatar.svg'))
 await cp(resolve(ROOT, 'catalog', 'index.json'), resolve(DIST, 'catalog.json'))
+if (existsSync(resolve(ROOT, 'catalog', 'photos'))) {
+  await cp(resolve(ROOT, 'catalog', 'photos'), resolve(DIST, 'photos'), { recursive: true })
+}
 
 await writeFile(resolve(DIST, 'icon.svg'), `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#0f4c3a"/><text x="32" y="44" font-size="34" text-anchor="middle" fill="#d4af37" font-family="serif">ت</text></svg>`, 'utf8')
 
