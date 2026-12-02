@@ -6,11 +6,27 @@ const ROOT = resolve(import.meta.dirname, '..')
 const CATALOG = JSON.parse(await readFile(resolve(ROOT, 'catalog', 'index.json'), 'utf8'))
 const PHOTOS_DIR = resolve(ROOT, 'catalog', 'photos')
 const MAPPING_PATH = resolve(ROOT, 'catalog', 'photos.json')
-const DELAY_MS = Number(process.env.DELAY || 500)
+const DELAY_MS = Number(process.env.DELAY || 1200)
+const BLOCK_WAIT_MS = Number(process.env.BLOCK_WAIT || 45_000)
 
-const UA = 'Mozilla/5.0 (quran-audio photo fetcher; contact via GitHub issues)'
+const UA = 'quran-audio-photo-fetcher/1.0 (https://github.com/Gamingmonster2/quran-audio)'
 
 const sleep = (ms) => new Promise((resolvePromise) => setTimeout(resolvePromise, ms))
+
+async function getJson(url) {
+  for (let attempt = 1; attempt <= 3; attempt++) {
+    const res = await fetch(url, { headers: { 'user-agent': UA } })
+    const text = await res.text()
+    try {
+      return JSON.parse(text)
+    } catch {
+      if (!res.ok) throw new Error(`HTTP ${res.status}`)
+      console.log(`! حظر مؤقت (محاولة ${attempt})، انتظار ${BLOCK_WAIT_MS / 1000} ثانية…`)
+      await sleep(BLOCK_WAIT_MS)
+    }
+  }
+  throw new Error('blocked repeatedly')
+}
 
 function normalize(name) {
   return String(name)
@@ -28,7 +44,7 @@ async function findThumbnail(name) {
   url.search = new URLSearchParams({
     action: 'query', list: 'search', srsearch: name, srlimit: '3', format: 'json', origin: '*',
   })
-  const res = await fetch(url, { headers: { 'user-agent': UA } }).then((r) => r.json())
+  const res = await getJson(url)
   const hits = res?.query?.search || []
   const target = normalize(name)
   for (const hit of hits) {
@@ -38,7 +54,7 @@ async function findThumbnail(name) {
       action: 'query', titles: hit.title, prop: 'pageimages', piprop: 'thumbnail',
       pithumbsize: '400', format: 'json', origin: '*',
     })
-    const data = await fetch(page, { headers: { 'user-agent': UA } }).then((r) => r.json())
+    const data = await getJson(page)
     for (const key of Object.keys(data?.query?.pages || {})) {
       const thumb = data.query.pages[key]?.thumbnail?.source
       if (thumb) return { title: hit.title, image: thumb }
