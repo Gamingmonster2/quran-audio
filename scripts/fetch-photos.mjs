@@ -71,8 +71,8 @@ let skipped = 0
 let failed = 0
 
 for (const reciter of CATALOG.reciters) {
-  const slug = reciter.slug
-  if (mapping[slug]) {
+  const key = String(reciter.id)
+  if (mapping[key]) {
     skipped++
     continue
   }
@@ -83,7 +83,7 @@ for (const reciter of CATALOG.reciters) {
       continue
     }
     const clean = extname(new URL(hit.image).pathname).split(/[?#]/)[0] || '.jpg'
-    const file = `${slug}${clean}`
+    const file = `reciter-${reciter.id}${clean}`
     const imageRes = await fetch(hit.image, { headers: { 'user-agent': UA } })
     if (!imageRes.ok) {
       failed++
@@ -91,7 +91,7 @@ for (const reciter of CATALOG.reciters) {
     }
     const buffer = Buffer.from(await imageRes.arrayBuffer())
     await writeFile(resolve(PHOTOS_DIR, file), buffer)
-    mapping[slug] = { file, title: hit.title, source: 'wikipedia' }
+    mapping[key] = { file, title: hit.title, source: 'wikipedia' }
     found++
     await writeFile(MAPPING_PATH, JSON.stringify(mapping, null, 2), 'utf8')
     console.log(`+ ${reciter.name} -> ${file}`)

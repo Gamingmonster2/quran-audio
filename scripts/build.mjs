@@ -57,7 +57,7 @@ function coverStyle(reciter) {
 }
 
 function photoFor(reciter) {
-  const entry = photos[reciter.slug]
+  const entry = photos[String(reciter.id)] || photos[reciter.slug]
   if (!entry || !entry.file) return null
   const file = resolve(ROOT, 'catalog', 'photos', entry.file)
   return existsSync(file) ? entry : null
@@ -84,9 +84,10 @@ function reciterCard(reciter) {
   </a>`
 }
 
-function layout({ title, description, path, content, schema = '', active = '' }) {
-  const canonical = `${SITE}${path}`
+function layout({ title, description, path, content, schema = '', active = '', image = '' }) {
+  const canonical = `${SITE}${encodeURI(path)}`
   const fullTitle = `${title} | مكتبة التلاوات`
+  const ogImage = image || `${SITE}/icon.svg`
   const nav = [
     { href: '/', label: 'القراء', key: 'home' },
     { href: '/riwayat/', label: 'الروايات', key: 'riwayat' },
@@ -108,6 +109,7 @@ function layout({ title, description, path, content, schema = '', active = '' })
   <meta property="og:title" content="${escapeHtml(fullTitle)}">
   <meta property="og:description" content="${escapeHtml(description)}">
   <meta property="og:url" content="${canonical}">
+  <meta property="og:image" content="${escapeHtml(ogImage)}">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="theme-color" content="#0f4c3a">
   <link rel="icon" href="/icon.svg" type="image/svg+xml">
@@ -234,7 +236,24 @@ function reciterPage(reciter) {
     .filter((other) => other.letter === reciter.letter && other.slug !== reciter.slug)
     .slice(0, 4)
   const riwayas = [...new Set(reciter.moshafs.map((m) => m.rewaya))].join('، ')
-  const description = `${reciter.name} — قارئ في مكتبة التلاوات. ${reciter.moshafs.length} ${reciter.moshafs.length === 1 ? 'مصحف' : 'مصاحف'} متاحة للاستماع المباشر سورة بسورة${riwayas ? ` برواية ${riwayas}` : ''}.`
+  const description = `استمع إلى تلاوات القارئ ${reciter.name} سورة بسورة من مكتبة التلاوات. ${reciter.moshafs.length} ${reciter.moshafs.length === 1 ? 'مصحف' : 'مصاحف'} متاحة للاستماع المباشر${riwayas ? ` برواية ${riwayas}` : ''}، مع تحميل مباشر لكل سورة.`
+  const photo = photoFor(reciter)
+  const pageUrl = `${SITE}/reciters/${encodeURI(reciter.slug)}/`
+  const schema = {
+    '@context': 'https://schema.org',
+    '@type': 'Person',
+    name: reciter.name,
+    description,
+    url: pageUrl,
+    mainEntityOfPage: pageUrl,
+    image: photo ? `${SITE}/photos/${photo.file}` : undefined,
+    knowsLanguage: 'ar',
+    memberOf: {
+      '@type': 'Organization',
+      name: 'مكتبة التلاوات',
+      url: SITE,
+    },
+  }
 
   const moshafSections = reciter.moshafs.map((moshaf, index) => {
     const rows = moshaf.surahs.map((number) => {
@@ -260,10 +279,12 @@ function reciterPage(reciter) {
   }).join('')
 
   return layout({
-    title: reciter.name,
+    title: `القارئ ${reciter.name} — تلاوات كاملة`,
     description,
     path: `/reciters/${reciter.slug}/`,
     active: 'home',
+    schema,
+    image: photo ? `${SITE}/photos/${photo.file}` : '',
     content: `<nav class="breadcrumbs" aria-label="مسار الصفحة">
       <a href="/">القراء</a><span>/</span>
       <span>${escapeHtml(reciter.name)}</span>
@@ -387,7 +408,7 @@ const sitemapUrls = [
   '/riwayat/',
   '/about/',
   ...reciters.map((r) => `/reciters/${r.slug}/`),
-].map((path) => `  <url><loc>${SITE}${path}</loc></url>`).join('\n')
+].map((path) => `  <url><loc>${SITE}${encodeURI(path)}</loc></url>`).join('\n')
 
 await writeFile(resolve(DIST, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${sitemapUrls}\n</urlset>\n`, 'utf8')
 await writeFile(resolve(DIST, 'robots.txt'), `User-agent: *\nAllow: /\nSitemap: ${SITE}/sitemap.xml\n`, 'utf8')

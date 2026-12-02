@@ -22,6 +22,20 @@ const riwayat = riwayatRes.riwayat || []
 const riwayatMap = new Map(riwayat.map((r) => [r.id, r.name]))
 const suwar = (suwarRes.suwar || []).map((s) => ({ id: s.id, name: s.name }))
 
+function arabicSlug(name, fallback) {
+  const slug = String(name)
+    .replace(/[\u064B-\u065F\u0670]/g, '')
+    .replace(/[أإآٱ]/g, 'ا')
+    .replace(/^((الشيخ|القارئ|الأستاذ|أستاذ|الدكتور)\s+)+/g, '')
+    .replace(/[^\u0600-\u06FFa-zA-Z0-9\s-]/g, '')
+    .trim()
+    .replace(/\s+/g, '-')
+    .replace(/-+/g, '-')
+  return slug || fallback
+}
+
+const slugCounts = new Map()
+
 const reciters = (recitersRes.reciters || [])
   .map((reciter) => {
     const moshafs = (reciter.moshaf || [])
@@ -38,9 +52,14 @@ const reciters = (recitersRes.reciters || [])
       }))
       .filter((m) => m.server && m.surahs.length > 0)
 
+    let slug = arabicSlug(reciter.name || '', `reciter-${reciter.id}`)
+    const count = slugCounts.get(slug) || 0
+    slugCounts.set(slug, count + 1)
+    if (count > 0) slug = `${slug}-${reciter.id}`
+
     return {
       id: reciter.id,
-      slug: `reciter-${reciter.id}`,
+      slug,
       name: reciter.name || '',
       letter: reciter.letter || '',
       moshafs,
