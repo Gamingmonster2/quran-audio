@@ -79,14 +79,14 @@ function reciterCard(reciter) {
     ${mediaHtml(reciter)}
     <span class="card__body">
       <strong>${escapeHtml(reciter.name)}</strong>
-      <span class="card__meta">${arabicDigits(moshafs)} ${moshafs === 1 ? 'مصحف' : 'مصاحف'} · ${escapeHtml(riwayas)}</span>
+      <span class="card__meta">${arabicDigits(moshafs)} ${moshafs === 1 ? 'مصحف' : 'مصاحف'} · ${escapeHtml(riwayas)} · mp3</span>
     </span>
   </a>`
 }
 
 function layout({ title, description, path, content, schema = '', active = '', image = '' }) {
   const canonical = `${SITE}${encodeURI(path)}`
-  const fullTitle = `${title} | مكتبة التلاوات`
+  const fullTitle = `${title} | مكتبة التلاوات mp3`
   const ogImage = image || `${SITE}/icon.svg`
   const nav = [
     { href: '/', label: 'القراء', key: 'home' },
@@ -123,7 +123,7 @@ function layout({ title, description, path, content, schema = '', active = '', i
   <header class="site-header">
     <a class="brand" href="/">
       <span class="brand__mark" aria-hidden="true">ت</span>
-      <span class="brand__text"><b>مكتبة التلاوات</b><small>قراء القرآن · استماع مباشر</small></span>
+      <span class="brand__text"><b>مكتبة التلاوات</b><small>قراء القرآن · استماع وتحميل mp3</small></span>
     </a>
     <nav class="site-nav" aria-label="أقسام المكتبة">${nav}</nav>
     <a class="site-main-link" href="${MAIN_SITE}" title="العودة إلى الموقع الرئيسي qurancomplex.ly">
@@ -177,14 +177,14 @@ function homePage() {
   )).join('')
 
   return layout({
-    title: 'مكتبة التلاوات — قراء القرآن الكريم',
-    description: `مكتبة مستقلة تضم ${reciters.length} قارئاً للقرآن الكريم مع روابط استماع مباشر دون تحميل. صفحة لكل قارئ، وتشغيل فوري لكل سورة.`,
+    title: 'مكتبة التلاوات mp3 — قراء القرآن الكريم',
+    description: `مكتبة مستقلة تضم ${reciters.length} قارئاً للقرآن الكريم للاستماع والتحميل بصيغة mp3. صفحة لكل قارئ، وكل سورة تشغيل مباشر وتحميل mp3.`,
     path: '/',
     active: 'home',
     content: `<section class="hero">
-      <p class="eyebrow">مكتبة مستقلة · استماع مباشر</p>
-      <h1>مكتبة التلاوات</h1>
-      <p class="lead">صفحة لكل قارئ، وكل مصحف بروايته، وكل سورة تشغيل فوري. الروابط مباشرة من مصدر منشور، ولا نستضيف الملفات.</p>
+      <p class="eyebrow">مكتبة مستقلة · استماع وتحميل mp3</p>
+      <h1>مكتبة التلاوات mp3</h1>
+      <p class="lead">صفحة لكل قارئ، وكل مصحف بروايته، وكل سورة تشغيل فوري وتحميل mp3. الروابط مباشرة من مصدر منشور، ولا نستضيف الملفات.</p>
       <div class="stats">
         <div><b>${arabicDigits(reciters.length)}</b><span>قارئاً</span></div>
         <div><b>${arabicDigits(catalog.stats.moshafs)}</b><span>مصحفاً</span></div>
@@ -236,7 +236,7 @@ function reciterPage(reciter) {
     .filter((other) => other.letter === reciter.letter && other.slug !== reciter.slug)
     .slice(0, 4)
   const riwayas = [...new Set(reciter.moshafs.map((m) => m.rewaya))].join('، ')
-  const description = `استمع إلى تلاوات القارئ ${reciter.name} سورة بسورة من مكتبة التلاوات. ${reciter.moshafs.length} ${reciter.moshafs.length === 1 ? 'مصحف' : 'مصاحف'} متاحة للاستماع المباشر${riwayas ? ` برواية ${riwayas}` : ''}، مع تحميل مباشر لكل سورة.`
+  const description = `استمع وحمّل تلاوات القارئ ${reciter.name} بصيغة mp3 سورة بسورة. ${reciter.moshafs.length} ${reciter.moshafs.length === 1 ? 'مصحف' : 'مصاحف'} كاملة${riwayas ? ` برواية ${riwayas}` : ''}، مع تشغيل مباشر وتحميل mp3 لكل سورة.`
   const photo = photoFor(reciter)
   const pageUrl = `${SITE}/reciters/${encodeURI(reciter.slug)}/`
   const schema = {
@@ -262,7 +262,7 @@ function reciterPage(reciter) {
       return `<li class="surah-row" data-src="${escapeHtml(url)}" data-title="سورة ${escapeHtml(surah?.name || '')}" data-sub="${escapeHtml(reciter.name)} · ${escapeHtml(moshaf.name)}">
         <button class="surah-play" type="button" title="تشغيل سورة ${escapeHtml(surah?.name || '')}">▶</button>
         <span class="surah-name"><b>${arabicDigits(number)}</b> · ${escapeHtml(surah?.name || '')}</span>
-        <a class="surah-dl" href="${escapeHtml(url)}" target="_blank" rel="nofollow noopener" title="تحميل أو فتح في تبويب">⬇</a>
+        <a class="surah-dl" href="${escapeHtml(url)}" target="_blank" rel="nofollow noopener" title="تحميل mp3 أو فتح في تبويب">⬇</a>
       </li>`
     }).join('')
 
@@ -279,7 +279,7 @@ function reciterPage(reciter) {
   }).join('')
 
   return layout({
-    title: `القارئ ${reciter.name} — تلاوات كاملة`,
+    title: `القارئ ${reciter.name} — استماع وتحميل mp3`,
     description,
     path: `/reciters/${reciter.slug}/`,
     active: 'home',
@@ -298,6 +298,7 @@ function reciterPage(reciter) {
         <div class="meta-table">
           <div><dt>عدد المصاحف</dt><dd>${arabicDigits(reciter.moshafs.length)}</dd></div>
           <div><dt>الروايات</dt><dd>${escapeHtml(riwayas)}</dd></div>
+          <div><dt>الصيغة</dt><dd>mp3</dd></div>
           <div><dt>المصدر</dt><dd><a href="${API_SITE}" target="_blank" rel="nofollow noopener">mp3quran.net</a></dd></div>
         </div>
 
@@ -330,8 +331,8 @@ function riwayatPage() {
     </a>`).join('')
 
   return layout({
-    title: 'روايات القراءات',
-    description: 'قائمة الروايات المتاحة في مكتبة التلاوات مع عدد المصاحف لكل رواية.',
+    title: 'روايات القراءات — تلاوات mp3',
+    description: 'قائمة الروايات المتاحة في مكتبة التلاوات mp3 مع عدد المصاحف لكل رواية، للاستماع والتحميل بصيغة mp3.',
     path: '/riwayat/',
     active: 'riwayat',
     content: `<section class="page-head">
@@ -346,7 +347,7 @@ function riwayatPage() {
 function aboutPage() {
   return layout({
     title: 'عن المكتبة والحقوق',
-    description: 'تعريف بمكتبة التلاوات، ومصادر البيانات، وملاحظات الحقوق والاستخدام والتواصل.',
+    description: 'تعريف بمكتبة التلاوات mp3، ومصادر البيانات، وملاحظات الحقوق والاستخدام والتواصل. استماع وتحميل تلاوات القرآن الكريم بصيغة mp3.',
     path: '/about/',
     active: 'about',
     content: `<section class="page-head">
@@ -412,7 +413,7 @@ const sitemapUrls = [
 
 await writeFile(resolve(DIST, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${sitemapUrls}\n</urlset>\n`, 'utf8')
 await writeFile(resolve(DIST, 'robots.txt'), `User-agent: *\nAllow: /\nSitemap: ${SITE}/sitemap.xml\n`, 'utf8')
-await writeFile(resolve(DIST, 'llms.txt'), `# مكتبة التلاوات\n\nمكتبة مستقلة لتلاوات القرآن الكريم، جزء من qurancomplex.ly.\n\n- القراء: ${reciters.length}\n- المصاحف: ${catalog.stats.moshafs}\n- الروايات: ${catalog.stats.riwayat}\n- الكتالوج: ${SITE}/catalog.json\n- المصدر: https://mp3quran.net/api/v3\n`, 'utf8')
+await writeFile(resolve(DIST, 'llms.txt'), `# مكتبة التلاوات mp3\n\nمكتبة مستقلة لتلاوات القرآن الكريم بصيغة mp3، جزء من qurancomplex.ly.\n\n- القراء: ${reciters.length}\n- المصاحف: ${catalog.stats.moshafs}\n- الروايات: ${catalog.stats.riwayat}\n- الكتالوج: ${SITE}/catalog.json\n- المصدر: https://mp3quran.net/api/v3\n`, 'utf8')
 await writeFile(resolve(DIST, '_headers'), `/*\n  X-Content-Type-Options: nosniff\n  X-Frame-Options: SAMEORIGIN\n  Referrer-Policy: strict-origin-when-cross-origin\n`, 'utf8')
 
 console.log(`تم بناء ${pages.length} صفحة (${reciters.length} صفحة قارئ) في ${DIST}`)
