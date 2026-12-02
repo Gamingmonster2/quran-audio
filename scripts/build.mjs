@@ -5,7 +5,7 @@ import { resolve } from 'node:path'
 const ROOT = resolve(import.meta.dirname, '..')
 const DIST = resolve(ROOT, 'dist')
 const SRC = resolve(ROOT, 'src')
-const SITE = 'https://audio.qurancomplex.ly'
+const SITE = 'https://mp3.qurancomplex.ly'
 const MAIN_SITE = 'https://qurancomplex.ly'
 const SOURCE_SITE = 'https://2.com.ly'
 const API_SITE = 'https://mp3quran.net'
