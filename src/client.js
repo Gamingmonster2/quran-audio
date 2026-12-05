@@ -105,6 +105,7 @@ function openImmersive() {
   const wasPlaying = !playerAudio.paused
   playerAudio.pause()
   immersiveAudio.src = src
+  immersiveAudio.playbackRate = playerAudio.playbackRate || 1
   immersiveAudio.currentTime = time
   if (wasPlaying) immersiveAudio.play().catch(() => {})
   immersive.hidden = false
@@ -130,6 +131,24 @@ function closeImmersive() {
 }
 
 $('[data-player-expand]')?.addEventListener('click', openImmersive)
+
+// ---------- سرعة التشغيل (مثل تطبيقات التلاوة) ----------
+const RATES = [0.75, 0.9, 1, 1.1, 1.25]
+let rateIndex = 2
+const rateButton = $('[data-player-rate]')
+
+function applyRate() {
+  const rate = RATES[rateIndex]
+  if (playerAudio) playerAudio.playbackRate = rate
+  if (immersiveAudio) immersiveAudio.playbackRate = rate
+  if (rateButton) rateButton.textContent = rate === 1 ? '1x' : `${rate}x`
+}
+
+rateButton?.addEventListener('click', () => {
+  rateIndex = (rateIndex + 1) % RATES.length
+  applyRate()
+})
+
 $('[data-immersive-close]')?.addEventListener('click', closeImmersive)
 $('[data-immersive-toggle]')?.addEventListener('click', () => {
   const audio = activeAudio()

@@ -147,6 +147,7 @@ function layout({ title, description, path, content, schema = '', active = '', i
       <small data-player-sub></small>
     </div>
     <audio controls preload="none" data-player-audio></audio>
+    <button class="player__btn player__rate" type="button" data-player-rate title="سرعة التشغيل" aria-label="سرعة التشغيل">1x</button>
     <button class="player__btn" type="button" data-player-expand title="وضع ملء الشاشة" aria-label="وضع ملء الشاشة">⛶</button>
     <button class="player__close" type="button" data-player-close title="إغلاق المشغل" aria-label="إغلاق المشغل">×</button>
   </div>
