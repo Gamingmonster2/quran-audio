@@ -65,6 +65,7 @@ function setTrack(row, src) {
   if (immersiveSub) immersiveSub.textContent = sub
   if (playerBar) playerBar.hidden = false
   updateToggle()
+  updateMediaSession()
 }
 
 function playRow(row) {
@@ -84,8 +85,72 @@ document.addEventListener('click', (event) => {
   const button = event.target.closest('.surah-play')
   if (button) {
     playRow(button.closest('.surah-row'))
+    return
+  }
+  const share = event.target.closest('.surah-share')
+  if (share) {
+    shareRow(share)
   }
 })
+
+// ---------- مشاركة سورة برابط جاهز ----------
+async function shareRow(button) {
+  const row = button.closest('.surah-row')
+  const title = row?.dataset.title || 'تلاوة'
+  const sub = row?.dataset.sub || ''
+  const url = `${window.location.origin}${window.location.pathname}`
+  const text = `استمع إلى ${title}${sub ? ` — ${sub}` : ''} عبر مكتبة التلاوات: ${url}`
+  try {
+    if (navigator.share) {
+      await navigator.share({ title: 'مكتبة التلاوات mp3', text, url })
+      return
+    }
+  } catch {
+    /* ألغى المستخدم المشاركة */
+    return
+  }
+  try {
+    await navigator.clipboard.writeText(text)
+    button.textContent = '✓'
+    window.setTimeout(() => { button.textContent = '⤴' }, 1600)
+  } catch {
+    /* تجاهل */
+  }
+}
+
+// ---------- وسائط النظام: تحكم من شاشة القفل واستمرار الصوت ----------
+function updateMediaSession() {
+  if (!('mediaSession' in navigator)) return
+  const title = playerTitle?.textContent || 'تلاوة'
+  const artist = playerSub?.textContent || 'مكتبة التلاوات mp3'
+  try {
+    navigator.mediaSession.metadata = new MediaMetadata({
+      title,
+      artist,
+      album: 'مكتبة التلاوات mp3',
+      artwork: [{ src: `${window.location.origin}/icon.svg`, sizes: '64x64', type: 'image/svg+xml' }],
+    })
+  } catch {
+    /* تجاهل */
+  }
+}
+
+if ('mediaSession' in navigator) {
+  try {
+    navigator.mediaSession.setActionHandler('play', () => { activeAudio()?.play().catch(() => {}) })
+    navigator.mediaSession.setActionHandler('pause', () => { activeAudio()?.pause() })
+    navigator.mediaSession.setActionHandler('previoustrack', () => {
+      const row = stepRow(-1)
+      if (row) setTrack(row, row.dataset.src)
+    })
+    navigator.mediaSession.setActionHandler('nexttrack', () => {
+      const row = stepRow(1)
+      if (row) setTrack(row, row.dataset.src)
+    })
+  } catch {
+    /* تجاهل */
+  }
+}
 
 $('[data-player-close]')?.addEventListener('click', () => {
   if (playerBar) playerBar.hidden = true

@@ -133,6 +133,7 @@ function layout({ title, description, path, content, schema = '', active = '', i
   <main>${content}</main>
   <footer class="site-footer">
     <p class="site-footer__note">مكتبة مستقلة في خدمة المسلمين، وليست تابعة لأي جهة. الحقوق للقراء والناشرين. الروابط من مصدر منشور.</p>
+    <p class="site-footer__note">عمل تطوعي في خدمة المسلمين، بفضل الله وامتنانه، نسأل الله أن يتقبل منا — تقنية حديثة ووكلاء أذكياء في خدمة الإرث القرآني.</p>
     <p>
       <a href="${MAIN_SITE}">الموقع الرئيسي · قارئ المصحف</a>
       <span>·</span>
@@ -263,6 +264,7 @@ function reciterPage(reciter) {
       return `<li class="surah-row" data-src="${escapeHtml(url)}" data-title="سورة ${escapeHtml(surah?.name || '')}" data-sub="${escapeHtml(reciter.name)} · ${escapeHtml(moshaf.name)}">
         <button class="surah-play" type="button" title="تشغيل سورة ${escapeHtml(surah?.name || '')}">▶</button>
         <span class="surah-name"><b>${arabicDigits(number)}</b> · ${escapeHtml(surah?.name || '')}</span>
+        <button class="surah-share" type="button" data-share-title="سورة ${escapeHtml(surah?.name || '')}" data-share-sub="${escapeHtml(reciter.name)} · ${escapeHtml(moshaf.name)}" title="مشاركة هذه السورة">⤴</button>
         <a class="surah-dl" href="${escapeHtml(url)}" target="_blank" rel="nofollow noopener" title="تحميل mp3 أو فتح في تبويب">⬇</a>
       </li>`
     }).join('')

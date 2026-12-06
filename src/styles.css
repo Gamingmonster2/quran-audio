@@ -350,6 +350,13 @@ a { color: var(--green); }
   padding: 4px 8px; border-radius: 8px;
 }
 .surah-dl:hover { color: var(--green); background: rgba(15, 76, 58, 0.08); }
+.surah-share {
+  flex: 0 0 auto;
+  border: 0; background: transparent;
+  color: var(--muted); font-size: 1rem; cursor: pointer;
+  padding: 4px 8px; border-radius: 8px;
+}
+.surah-share:hover { color: var(--green); background: rgba(15, 76, 58, 0.08); }
 
 .notice {
   margin: 18px 0;
