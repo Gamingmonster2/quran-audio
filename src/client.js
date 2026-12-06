@@ -45,7 +45,35 @@ function updateToggle() {
   if (!immersiveToggle) return
   immersiveToggle.textContent = activeAudio()?.paused ? '▶' : '⏸'
   if (waveform) waveform.classList.toggle('paused', Boolean(activeAudio()?.paused))
+  if ('mediaSession' in navigator) {
+    try {
+      navigator.mediaSession.playbackState = activeAudio()?.paused ? 'paused' : 'playing'
+    } catch {
+      /* تجاهل */
+    }
+  }
 }
+
+// ---------- استمرارية التشغيل مع إغلاق الشاشة ----------
+let resumePending = false
+
+/** تشغيل آمن: إذا رفض المتصفح (سياسة التشغيل التلقائي) نعيد المحاولة عند عودة الشاشة */
+function attemptPlay(audio) {
+  const promise = audio.play()
+  if (promise && typeof promise.catch === 'function') {
+    promise.catch(() => {
+      resumePending = true
+    })
+  }
+}
+
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) return
+  if (!resumePending) return
+  resumePending = false
+  const audio = activeAudio()
+  if (audio && audio.getAttribute('src') && audio.paused) attemptPlay(audio)
+})
 
 function setTrack(row, src) {
   if (!playerAudio || !immersiveAudio) return
@@ -54,7 +82,7 @@ function setTrack(row, src) {
   other.pause()
   other.removeAttribute('src')
   target.src = src
-  target.play().catch(() => {})
+  attemptPlay(target)
   setActiveRow(row)
 
   const title = row?.dataset.title || 'تلاوة'
@@ -137,7 +165,10 @@ function updateMediaSession() {
 
 if ('mediaSession' in navigator) {
   try {
-    navigator.mediaSession.setActionHandler('play', () => { activeAudio()?.play().catch(() => {}) })
+    navigator.mediaSession.setActionHandler('play', () => {
+      const audio = activeAudio()
+      if (audio) attemptPlay(audio)
+    })
     navigator.mediaSession.setActionHandler('pause', () => { activeAudio()?.pause() })
     navigator.mediaSession.setActionHandler('previoustrack', () => {
       const row = stepRow(-1)
@@ -172,7 +203,7 @@ function openImmersive() {
   immersiveAudio.src = src
   immersiveAudio.playbackRate = playerAudio.playbackRate || 1
   immersiveAudio.currentTime = time
-  if (wasPlaying) immersiveAudio.play().catch(() => {})
+  if (wasPlaying) attemptPlay(immersiveAudio)
   immersive.hidden = false
   document.body.classList.add('no-scroll')
   updateToggle()
@@ -188,7 +219,7 @@ function closeImmersive() {
   if (src && playerAudio) {
     playerAudio.src = src
     playerAudio.currentTime = time
-    if (wasPlaying) playerAudio.play().catch(() => {})
+    if (wasPlaying) attemptPlay(playerAudio)
   }
   immersive.hidden = true
   document.body.classList.remove('no-scroll')
@@ -218,7 +249,7 @@ $('[data-immersive-close]')?.addEventListener('click', closeImmersive)
 $('[data-immersive-toggle]')?.addEventListener('click', () => {
   const audio = activeAudio()
   if (!audio) return
-  if (audio.paused) audio.play().catch(() => {})
+  if (audio.paused) attemptPlay(audio)
   else audio.pause()
 })
 $('[data-immersive-prev]')?.addEventListener('click', () => {
@@ -247,7 +278,7 @@ document.addEventListener('keydown', (event) => {
   if (event.key === ' ' || event.key === 'k') {
     event.preventDefault()
     const audio = activeAudio()
-    if (audio?.paused) audio?.play().catch(() => {})
+    if (audio?.paused && audio) attemptPlay(audio)
     else audio?.pause()
   }
   if (event.key === 'ArrowRight') {

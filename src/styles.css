@@ -583,6 +583,68 @@ a { color: var(--green); }
   .player { flex-wrap: wrap; }
   .player audio { max-width: 100%; width: 100%; order: 3; }
 }
+
+/* ---------- هواتف: توافق كامل ---------- */
+@media (max-width: 640px) {
+  .site-header { gap: 8px; padding: 10px 12px; }
+  .brand__mark { width: 36px; height: 36px; font-size: 20px; border-radius: 10px; }
+  .brand__text b { font-size: 0.95rem; }
+  .brand__text small { display: none; }
+  .site-nav { gap: 2px; }
+  .site-nav a { padding: 6px 9px; font-size: 0.8rem; }
+  .site-main-link { font-size: 0.75rem; padding: 7px 10px; }
+
+  .hero { padding: 26px 14px 20px; }
+  .hero h1, .page-head h1 { font-size: 1.9rem; }
+  .lead { font-size: 0.92rem; }
+  .stats { gap: 8px; }
+  .stats div { min-width: 96px; padding: 10px 12px; }
+  .stats b { font-size: 1.25rem; }
+  .stats span { font-size: 0.72rem; }
+
+  .list-tools { flex-wrap: wrap; gap: 8px; padding: 0 12px; }
+  .search-box { flex: 1 1 100%; order: 1; }
+  .sort-box { order: 2; }
+  .count, .count-label { order: 3; }
+
+  .letters { gap: 4px; padding: 0 10px; }
+  .letter-btn { min-width: 34px; padding: 6px 9px; font-size: 0.85rem; }
+
+  .grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; padding: 0 12px 30px; }
+  .media__avatar { width: 72px; height: 72px; border-width: 2px; }
+  .card__body { padding: 10px 12px; }
+  .card__body strong { font-size: 1rem; }
+  .card__meta { font-size: 0.72rem; }
+
+  .page-head { padding: 24px 12px 8px; }
+  .breadcrumbs { padding: 0 12px; }
+  .detail { padding: 0 12px 30px; gap: 16px; }
+  .media--large { min-height: 170px; }
+  .media--large .media__avatar { width: 120px; height: 120px; }
+  .moshaf__head { flex-direction: column; align-items: flex-start; gap: 4px; }
+  .surah-list { grid-template-columns: 1fr; padding: 6px 10px 12px; }
+  .surah-row { padding: 9px 10px; }
+
+  .row-list { padding: 0 12px 30px; }
+  .row-card { padding: 13px 15px; }
+
+  .player { gap: 8px; padding: 10px 12px; bottom: 10px; right: 10px; left: 10px; }
+  .player__meta { flex: 1 1 100%; }
+  .player__meta b { font-size: 0.92rem; }
+
+  .immersive__badge { width: 72px; height: 72px; font-size: 34px; border-radius: 20px; }
+  .immersive__meta b { font-size: 1.3rem; }
+  .waveform { height: 88px; gap: 3px; }
+  .waveform i { flex-basis: 4px; }
+  .immersive__controls { gap: 14px; }
+  .immersive__controls button { width: 50px; height: 50px; font-size: 1.05rem; }
+  .immersive__controls .immersive__play { width: 64px; height: 64px; font-size: 1.4rem; }
+
+  .section-block { padding: 0 12px 30px; }
+  .steps li { padding: 13px 15px 13px 52px; }
+  .steps li::before { right: 14px; width: 26px; height: 26px; }
+  .site-footer { padding: 18px 12px 96px; font-size: 0.8rem; }
+}
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }

@@ -100,7 +100,7 @@ function layout({ title, description, path, content, schema = '', active = '', i
 <html lang="ar" dir="rtl">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>${escapeHtml(fullTitle)}</title>
   <meta name="description" content="${escapeHtml(description)}">
   <link rel="canonical" href="${canonical}">
@@ -113,6 +113,10 @@ function layout({ title, description, path, content, schema = '', active = '', i
   <meta name="twitter:card" content="summary_large_image">
   <meta name="theme-color" content="#0f4c3a">
   <link rel="icon" href="/icon.svg" type="image/svg+xml">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="التلاوات">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Cairo:wght@300;400;600;700;800&display=swap" rel="stylesheet">
@@ -228,6 +232,7 @@ function homePage() {
         <li><b>اختر قارئاً:</b> من البطاقات أو بالبحث بالاسم أو الحرف.</li>
         <li><b>افتح صفحته:</b> تجد مصاحفه مرتبة برواياتها.</li>
         <li><b>اضغط على سورة:</b> يبدأ التشغيل مباشرة في المشغل أسفل الصفحة.</li>
+        <li><b>ثبّت المكتبة كتطبيق</b> من قائمة المتصفح «إضافة إلى الشاشة الرئيسية» ليستمر التشغيل حتى مع إغلاق الشاشة.</li>
       </ol>
     </section>`,
   })
@@ -400,6 +405,7 @@ for (const page of pages) {
 await cp(resolve(SRC, 'styles.css'), resolve(DIST, 'styles.css'))
 await cp(resolve(SRC, 'client.js'), resolve(DIST, 'client.js'))
 await cp(resolve(SRC, 'avatar.svg'), resolve(DIST, 'avatar.svg'))
+await cp(resolve(SRC, 'manifest.webmanifest'), resolve(DIST, 'manifest.webmanifest'))
 await cp(resolve(ROOT, 'catalog', 'index.json'), resolve(DIST, 'catalog.json'))
 if (existsSync(resolve(ROOT, 'catalog', 'photos'))) {
   await cp(resolve(ROOT, 'catalog', 'photos'), resolve(DIST, 'photos'), { recursive: true })
