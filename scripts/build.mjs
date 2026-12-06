@@ -1,6 +1,7 @@
 import { cp, mkdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { existsSync } from 'node:fs'
 import { resolve } from 'node:path'
+import { transform } from 'esbuild'
 
 const ROOT = resolve(import.meta.dirname, '..')
 const DIST = resolve(ROOT, 'dist')
@@ -68,7 +69,7 @@ function mediaHtml(reciter, large = false) {
   const className = large ? 'media media--large' : 'media'
   const src = photo ? `/photos/${photo.file}` : '/avatar.svg'
   return `<span class="${className}" style="${coverStyle(reciter)}">
-    <img class="media__avatar${large ? ' media__avatar--large' : ''}" src="${src}" alt="صورة ${escapeHtml(reciter.name)}" loading="lazy" decoding="async">
+    <img class="media__avatar${large ? ' media__avatar--large' : ''}" src="${src}" alt="صورة ${escapeHtml(reciter.name)}" width="${large ? 160 : 96}" height="${large ? 160 : 96}" loading="${large ? 'eager' : 'lazy'}" decoding="async">
   </span>`
 }
 
@@ -403,7 +404,10 @@ for (const page of pages) {
 
 // ملفات ثابتة
 await cp(resolve(SRC, 'styles.css'), resolve(DIST, 'styles.css'))
-await cp(resolve(SRC, 'client.js'), resolve(DIST, 'client.js'))
+// تحويل جافاسكربت العميل إلى صيغة قديمة متوافقة مع كل متصفحات الجوال
+const clientSource = await readFile(resolve(SRC, 'client.js'), 'utf8')
+const { code: clientCode } = await transform(clientSource, { target: 'es2017', charset: 'utf8', minify: true })
+await writeFile(resolve(DIST, 'client.js'), clientCode, 'utf8')
 await cp(resolve(SRC, 'avatar.svg'), resolve(DIST, 'avatar.svg'))
 await cp(resolve(SRC, 'manifest.webmanifest'), resolve(DIST, 'manifest.webmanifest'))
 await cp(resolve(ROOT, 'catalog', 'index.json'), resolve(DIST, 'catalog.json'))

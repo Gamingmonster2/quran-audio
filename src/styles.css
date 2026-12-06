@@ -21,6 +21,9 @@
 
 * { box-sizing: border-box; }
 
+/* استجابة لمس فورية على الجوال (إزالة تأخير النقر والتكبير المزدوج العرضي) */
+button, a, input, select, summary, label { touch-action: manipulation; }
+
 html { scroll-behavior: smooth; }
 
 body {
